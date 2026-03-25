@@ -9,12 +9,13 @@
 body {
   margin:0;
   font-family: Arial;
-  display:flex;
   height:100vh;
   background:#0f172a;
   color:#fff;
 }
-
+.container {
+  display: flex;
+}
 /* MENU */
 .sidebar {
   width:220px;
@@ -38,10 +39,9 @@ body {
 }
 
 /* MAIN */
-.main {
+.content {
   flex:1;
-  padding:30px;
-  overflow:auto;
+  padding:20px;
 }
 
 /* CARD */
@@ -114,8 +114,11 @@ button.action {
 }
 @media (max-width: 768px) {
 
+  body {
+    display: block;
+  }
+
   .container {
-    display: flex;
     flex-direction: column;
   }
 
@@ -127,13 +130,13 @@ button.action {
     width: 100%;
   }
 
-}
-</style>
+}</style>
 </head>
 
 <body>
 
 <!-- MENU -->
+ <div class="container">
 <div class="sidebar hidden" id="menu">
   <h2>Chave Federal</h2>
 
@@ -222,7 +225,7 @@ button.action {
 </div>
 
 </div>
-
+</div>
 <script>
 let chaves = [];
 let nomeUser = "";
