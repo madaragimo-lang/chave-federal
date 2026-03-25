@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chave Federal</title>
+
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  display:flex;
+  height:100vh;
+  background:#0f172a;
+  color:#fff;
+}
+
+/* MENU */
+.sidebar {
+  width:220px;
+  background:#020617;
+  padding:20px;
+}
+
+.sidebar h2 {
+  font-size:18px;
+}
+
+.sidebar button {
+  width:100%;
+  margin-top:10px;
+  padding:12px;
+  background:#1e293b;
+  color:#fff;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+/* MAIN */
+.main {
+  flex:1;
+  padding:30px;
+  overflow:auto;
+}
+
+/* CARD */
+.card {
+  background:#1e293b;
+  padding:20px;
+  border-radius:12px;
+  max-width:400px;
+  margin:auto;
+}
+
+/* INPUTS */
+input, select {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:8px;
+  border:none;
+  box-sizing:border-box;
+}
+
+button.action {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:8px;
+  background:#22c55e;
+  color:#fff;
+  cursor:pointer;
+}
+
+.hidden { display:none; }
+
+.center {
+  text-align:center;
+}
+
+.balance {
+  font-size:28px;
+  margin-top:10px;
+}
+
+.key-card {
+  background:#1e293b;
+  padding:15px;
+  margin-top:10px;
+  border-radius:10px;
+}
+
+.copy {
+  background:#3b82f6;
+  margin-top:10px;
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  color:white;
+}
+
+/* LOADING */
+.loading {
+  text-align:center;
+  margin-top:50px;
+  font-size:18px;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div class="sidebar hidden" id="menu">
+  <h2>Chave Federal</h2>
+
+  <button onclick="ir('home')">💰 Dashboard</button>
+  <button onclick="abrirCriar()">➕ Criar chave</button>
+  <button onclick="ir('lista')">📂 Minhas chaves</button>
+  <button onclick="ir('saldo')">💸 Levantamento</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- LOGIN -->
+<div id="login" class="card">
+  <h3>Bem-vindo</h3>
+  <input id="nome" placeholder="Nome completo">
+  <input placeholder="Email ou telefone">
+  <button class="action" onclick="login()">Continuar</button>
+</div>
+
+<!-- LOADING -->
+<div id="loading" class="loading hidden">
+  Processando...
+</div>
+
+<!-- SUCESSO -->
+<div id="sucesso" class="card hidden center">
+  <h3>✅ Conta criada com sucesso</h3>
+  <button class="action" onclick="entrarApp()">OK</button>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+<!-- HOME -->
+<div id="home" class="card center">
+  <h3 id="boas"></h3>
+  <p>Saldo atual</p>
+  <div class="balance">R$ 0,00</div>
+</div>
+
+<!-- CRIAR -->
+<div id="criar" class="card hidden">
+  <h3>Criar chave</h3>
+
+  <input id="nomeChave" placeholder="Nome completo">
+
+  <select id="tipo">
+    <option value="">Tipo</option>
+    <option value="cpf">CPF</option>
+    <option value="email">Email</option>
+    <option value="celular">Celular</option>
+    <option value="aleatorio">Aleatório</option>
+  </select>
+
+  <button class="action" onclick="gerar()">Gerar chave</button>
+  <p id="msg"></p>
+</div>
+
+<!-- LISTA -->
+<div id="lista" class="hidden"></div>
+
+<!-- SALDO -->
+<div id="saldo" class="card hidden">
+
+<h3>Levantamento</h3>
+
+<select id="carteira" onchange="mostrarImagem()">
+  <option value="">Escolher carteira</option>
+  <option value="mpesa">M-Pesa</option>
+  <option value="emola">E-Mola</option>
+</select>
+
+<div id="imgCarteira"></div>
+
+<input id="valor" placeholder="Valor em R$" oninput="converter()">
+<p id="mt"></p>
+
+<input placeholder="Número de telefone">
+
+<button class="action" onclick="levantar()">Levantar</button>
+<p id="msgLev"></p>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+let chaves = [];
+let nomeUser = "";
+
+// LOGIN
+function login(){
+  let nome = document.getElementById("nome").value;
+
+  if(nome.split(" ").length < 2){
+    alert("Digite nome completo");
+    return;
+  }
+
+  nomeUser = nome.split(" ")[0];
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("loading").classList.remove("hidden");
+
+  setTimeout(()=>{
+    document.getElementById("loading").classList.add("hidden");
+    document.getElementById("sucesso").classList.remove("hidden");
+  },3000);
+}
+
+function entrarApp(){
+  document.getElementById("sucesso").classList.add("hidden");
+  document.getElementById("menu").classList.remove("hidden");
+  document.getElementById("app").classList.remove("hidden");
+
+  document.getElementById("boas").innerText = "Ei " + nomeUser + " 👋";
+}
+
+// MENU
+function ir(sec){
+  ["home","criar","lista","saldo"].forEach(id=>{
+    document.getElementById(id).classList.add("hidden");
+  });
+
+  document.getElementById(sec).classList.remove("hidden");
+
+  if(sec==="lista") render();
+}
+
+// CRIAR
+function abrirCriar(){
+  ir("home");
+  document.getElementById("loading").classList.remove("hidden");
+
+  setTimeout(()=>{
+    document.getElementById("loading").classList.add("hidden");
+    ir("criar");
+  },2000);
+}
+
+// GERAR CHAVE
+function gerar(){
+  let nomeInput = document.getElementById("nomeChave");
+  let tipoSelect = document.getElementById("tipo");
+
+  let nome = nomeInput.value;
+  let tipo = tipoSelect.value;
+
+  if(nome.split(" ").length < 2){
+    alert("Nome completo!");
+    return;
+  }
+
+  document.getElementById("msg").innerText = "Processando...";
+
+  setTimeout(()=>{
+
+    let valor = "";
+    let mensagem = "";
+
+    if(tipo === "cpf"){
+      valor = gerarCPF();
+      mensagem = "Seu CPF gerado com sucesso!";
+    }
+
+    else if(tipo === "celular"){
+      valor = gerarCelular();
+      mensagem = "Seu celular gerado com sucesso!";
+    }
+
+    else if(tipo === "email"){
+      valor = gerarEmail(nome);
+      mensagem = "Seu email gerado com sucesso!";
+    }
+
+    else {
+      valor = gerarAleatorio();
+      mensagem = "Sua chave aleatória gerada com sucesso!";
+    }
+
+    chaves.push({nome, valor});
+
+    document.getElementById("msg").innerText = "✅ " + mensagem;
+
+    // 🔥 LIMPAR INPUTS
+    nomeInput.value = "";
+    tipoSelect.value = "";
+
+  },3000);
+}// LISTA
+function render(){
+  let div = document.getElementById("lista");
+  div.innerHTML = "<h3>Minhas chaves</h3>";
+
+  chaves.forEach(c=>{
+    div.innerHTML += `
+      <div class="key-card">
+        <b>${c.nome}</b><br>
+        ${c.valor}
+        <button class="copy" onclick="copiar('${c.valor}')">Copiar</button>
+      </div>
+    `;
+  });
+}
+
+function copiar(t){
+  navigator.clipboard.writeText(t);
+  alert("Copiado!");
+}
+
+// CONVERSÃO
+function converter(){
+  let v = document.getElementById("valor").value;
+  document.getElementById("mt").innerText = "Recebe: " + (v*14) + " MT";
+}
+
+// LEVANTAMENTO
+function levantar(){
+  let valor = document.getElementById("valor").value;
+
+  if(!valor){
+    alert("Digite um valor");
+    return;
+  }
+
+  // MOSTRAR LOADING
+  let overlay = document.getElementById("overlay");
+  overlay.style.display = "flex";
+
+  setTimeout(()=>{
+
+    overlay.style.display = "none";
+
+    let mt = valor * 14;
+
+    // LIMPAR INPUTS
+    document.getElementById("valor").value = "";
+    document.getElementById("mt").innerText = "";
+    document.getElementById("msgLev").innerText = "";
+
+    // MENSAGEM BONITA
+    document.getElementById("msgLev").innerHTML = `
+      <div style="
+        background:#1e293b;
+        padding:20px;
+        border-radius:10px;
+        text-align:center;
+        margin-top:15px;
+      ">
+        <h3 style="color:#22c55e;">✔️ Sucesso</h3>
+        <p>Seu levantamento de <b>${mt} MT</b> foi realizado com sucesso</p>
+        <button onclick="voltar()" style="
+          margin-top:10px;
+          padding:10px;
+          border:none;
+          border-radius:8px;
+          background:#22c55e;
+          color:white;
+        ">Voltar</button>
+      </div>
+    `;
+
+  },10000);
+}// IMAGEM
+function mostrarImagem(){
+  let val = document.getElementById("carteira").value;
+  let div = document.getElementById("imgCarteira");
+
+  if(val==="mpesa"){
+    div.innerHTML = '<img src="mpesa.png" width="60">';
+  } else if(val==="emola"){
+    div.innerHTML = '<img src="emola.png" width="60">';
+  } else {
+    div.innerHTML = "";
+  }
+}
+function gerarCPF(){
+  let n = "";
+  for(let i=0;i<11;i++){
+    n += Math.floor(Math.random()*10);
+  }
+
+  return n.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,
+    "$1.$2.$3-$4");
+}
+
+function gerarCelular(){
+  let numero = "9";
+
+  for(let i=0;i<8;i++){
+    numero += Math.floor(Math.random()*10);
+  }
+
+  return "(19) " + numero;
+}
+
+function gerarEmail(nome){
+  let base = nome.toLowerCase().replaceAll(" ","");
+  return base + "@gmail.com";
+}
+function gerarAleatorio(){
+  let caracteres = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let resultado = "";
+
+  for(let i=0; i<20; i++){
+    resultado += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  }
+
+  return resultado;
+}
+function voltar(){
+  document.getElementById("msgLev").innerHTML = "";
+}
+</script>
+
+<div id="overlay" style="
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.7);
+justify-content:center;
+align-items:center;
+flex-direction:column;
+z-index:999;
+">
+
+<div style="
+width:50px;
+height:50px;
+border:5px solid #ccc;
+border-top:5px solid #22c55e;
+border-radius:50%;
+animation:spin 1s linear infinite;
+"></div>
+
+<p style="margin-top:10px;">Processando...</p>
+
+</div>
+</body>
+</html>
